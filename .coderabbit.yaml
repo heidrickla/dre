@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# Merges with the central configuration in heidrickla/coderabbit: entries here come
+# first, and central rules whose path or name is not repeated here still apply.
+inheritance: true
+
+reviews:
+  path_instructions:
+    - path: "crates/**/*.rs"
+      instructions: >-
+        Determinism is the contract: the same inputs give the same outputs, bit
+        for bit, across runs, threads and platforms. Flag iteration over
+        HashMap or HashSet where order reaches an output (use BTreeMap or sort),
+        wall-clock or monotonic time in a decision path, randomness without an
+        explicit seed carried in the inputs, float reductions whose order depends
+        on scheduling, and thread or rayon results combined in completion order.
+        Flag replay or evidence records that drop a field the decision read.
+    - path: "schemas/**"
+      instructions: >-
+        Schema changes must stay backward compatible with recorded evidence:
+        flag removed or renamed fields, narrowed types and new required fields
+        without a default.
