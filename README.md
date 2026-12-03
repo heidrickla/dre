@@ -8,6 +8,48 @@ It takes a model pack, a set of YAML files describing a domain, and an experimen
 SameInput + SameModel + SameEngine = SameDecision
 ```
 
+## Quickstart
+
+Install the `dre` CLI:
+
+```bash
+cargo install --locked --git https://github.com/heidrickla/DRE dre-lab
+```
+
+Run an experiment from a clone of the repository, which holds the model packs and experiments:
+
+```bash
+git clone https://github.com/heidrickla/DRE && cd DRE
+dre run experiments/diagnosis-002.yaml --why
+```
+
+Expected result, abridged (execution time and peak memory vary by machine; the hashes do not):
+
+```text
+Experiment: diagnosis-002
+
+Result:
+  machine.condition = degraded [Inferred]
+  machine.failure_mode = bearing-wear [Inferred]
+  machine.internal_state = — [Unobservable]
+  machine.nearest_region = FAILURE_A [Inferred]
+  machine.vibration = 810 [Known]
+
+Decision hash: ba8531778e505d2000cc321163843f3b82cac155d8a7a0c50ed6fc3a20beb4c3
+Proof hash:    b9a88607e3b10aaf20cfa861daca9f76785b173bafa631d1d72af96e3ccc22b2
+
+Why (the steps this conclusion rested on):
+#10 OBSERVED   E020 from vibration-a
+#11 OBSERVED   E021 from vibration-b
+#12 INPUT      machine.vibration  <- #10 #11
+#21 GEOMETRY   FAILURE_A  <- #3 #6 #12
+#25 DECISION   FAILURE_A  <- #21 #22 #23
+
+Expectations: PASS
+```
+
+`dre replay experiments/diagnosis-002.yaml` re-runs it against its committed record and ends with `Replay: PASS`.
+
 ## What it is for
 
 Domains where a decision may have to be defended later against the exact evidence available at the time: diagnosis, safety interlocks, release gating, chain-of-custody and admissibility, incident triage.
@@ -69,25 +111,25 @@ Only the manifest is parsed when a pack loads. Every other section is held as by
 
 ## Requirements
 
-- Rust 1.97.1. `rust-toolchain.toml` pins it and `rustup` fetches it.
-- Python 3 for the offline helpers in `tools/` (line-ending check, pack generators).
-- A Unix shell for `tools/restart-conformance.sh`. The engine and its tests build and run on Linux; CI runs on a hosted Ubuntu runner.
+| Need | Version |
+|---|---|
+| Rust | 1.97.1, pinned in `rust-toolchain.toml`; `rustup` fetches it inside a clone |
+| Python 3 | for the offline helpers in `tools/` (line-ending check, pack generators) |
+| Platform | Linux; CI runs on a hosted Ubuntu runner. `tools/restart-conformance.sh` needs a Unix shell |
 
-## Build and test
-
-```bash
-cargo build --workspace
-```
+To build and test from a clone:
 
 ```bash
+cargo build --workspace --release
 cargo test --workspace
 ```
 
-```bash
-cargo clippy --workspace --all-targets -- -D warnings
-```
+## Troubleshooting
 
-Model packs are hashed over their raw bytes, so a pack must keep LF line endings. `.gitattributes` pins them, and `python3 tools/check-line-endings.py` checks that the pin held.
+| Symptom | Cause | Fix |
+|---|---|---|
+| `dre replay` reports `NOT COMPARABLE` with `Model` among the differences, on a checkout whose files look identical | The checkout converted line endings to CRLF. `ModelHash` covers the raw bytes of a pack | `git config core.autocrlf false`, check the files out again, and confirm with `python3 tools/check-line-endings.py` |
+| An experiment fails to load with `unknown field` after a pull | The installed `dre` was built from older source | Install again with the Quickstart command, or `cargo build --release` in the clone |
 
 ## Use
 
@@ -115,11 +157,16 @@ cargo run --bin dre -- validate model-packs/checkout-layer-diagnosis
 cargo run --bin dre -- replay   experiments/diagnosis-002.yaml
 ```
 
-## Status
+## Determinism checks
 
-The engine version is 0.22.0. It moves whenever reasoning behavior changes, because `EngineHash` covers the version and a record made under one behavior must not verify against another. The history of those changes is in [docs/decisions.md](docs/decisions.md).
+`EngineHash` covers the engine version, which moves whenever reasoning behavior changes, so a record made under one behavior never verifies against another. The history of those changes is in [docs/decisions.md](docs/decisions.md).
 
-The repository holds 27 model packs and the experiments under `experiments/`, each with a committed replay record. The determinism conformance suite in `crates/dre-conformance` runs as part of `cargo test --workspace`: randomized input and rule ordering, repeated execution, concurrency, thread-count invariance, round-trip serialization and checkout location. A machine-restart check lives in `tools/restart-conformance.sh`.
+| Check | Where |
+|---|---|
+| Every experiment against its committed replay record | `experiments/records/`, run by `cargo test --workspace` |
+| Randomized input and rule ordering, repeated execution, concurrency, thread-count invariance, round-trip serialization, checkout location | `crates/dre-conformance`, run by `cargo test --workspace` |
+| Engine and workload hashes stable across processes | the CI determinism job |
+| Machine restart | `tools/restart-conformance.sh` |
 
 Planned work and ruled-out designs are in [docs/roadmap.md](docs/roadmap.md).
 
@@ -157,11 +204,15 @@ docs/            plan, roadmap, determinism rules, decisions, verification
 | [docs/decisions.md](docs/decisions.md) | Design decisions and their reasoning |
 | [docs/determinism.md](docs/determinism.md) | The determinism prohibitions and which are enforced mechanically |
 | [docs/verification.md](docs/verification.md) | How to check the guarantees, including checks `cargo test` cannot make |
-| [docs/engineering-notes.md](docs/engineering-notes.md) | Build and test practice, and engineering traps with their fixes |
+| [docs/development.md](docs/development.md) | Contributing, build and test practice, and engineering traps with their fixes |
 | [docs/roadmap.md](docs/roadmap.md) | Build order, planned work and ruled-out designs |
 | [docs/external-pack-brief.md](docs/external-pack-brief.md) | A guide for writing a model pack from scratch |
 | [docs/external/](docs/external) | Design analyses of possible extensions |
 | [model-packs/README.md](model-packs/README.md) | The model pack format |
+
+## Contributing
+
+See [docs/development.md](docs/development.md) for the checks a change passes and the conventions it follows.
 
 ## License
 

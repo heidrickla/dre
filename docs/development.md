@@ -1,6 +1,22 @@
-# Engineering notes
+# Development
 
-Build practice, measured constraints and design traps, each with its fix. These are the details most likely to be rediscovered painfully. Design reasoning is in [decisions.md](decisions.md); verification procedures are in [verification.md](verification.md).
+How to contribute, then build practice, measured constraints and design traps, each with its fix. Design reasoning is in [decisions.md](decisions.md); verification procedures are in [verification.md](verification.md).
+
+## Contributing
+
+Issues and pull requests are welcome on GitHub. A pull request passes the same checks CI runs (`.github/workflows/ci.yml`), in this order:
+
+| Check | Command |
+|---|---|
+| Line endings | `python3 tools/check-line-endings.py` |
+| Format | `cargo fmt --all -- --check` |
+| Lint | `cargo clippy --workspace --all-targets -- -D warnings` |
+| Tests, including the determinism conformance suite | `cargo test --workspace` |
+| Dependency advisories | `cargo deny check advisories` |
+
+- A change to reasoning behavior bumps `ENGINE_VERSION` in `crates/dre-core/src/context.rs`, re-records the replay records under `experiments/records/`, and adds an entry to [decisions.md](decisions.md).
+- After editing a pack, run `dre validate <pack> --experiment <experiment>`. Each experiment keeps a committed replay record under `experiments/records/`, written with `dre run <experiment> --record`.
+- Commit messages follow Conventional Commits: `type(scope): description`, for example `feat(planner): add a depth bound`.
 
 ## Build and toolchain
 
