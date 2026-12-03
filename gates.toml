@@ -1,0 +1,22 @@
+# The gates a change lands under: `ship land` runs each one on the staged tree before the commit.
+# They are the CI workflow's own steps (.github/workflows/ci.yml) plus the dependency advisory check.
+
+[[gate]]
+name = "line-endings"
+command = ["python3", "tools/check-line-endings.py"]
+
+[[gate]]
+name = "fmt"
+command = ["cargo", "fmt", "--all", "--", "--check"]
+
+[[gate]]
+name = "clippy"
+command = ["cargo", "clippy", "--workspace", "--all-targets", "--locked", "--", "-D", "warnings"]
+
+[[gate]]
+name = "test"
+command = ["cargo", "test", "--workspace", "--locked"]
+
+[[gate]]
+name = "advisories"
+command = ["cargo", "deny", "check", "advisories"]
