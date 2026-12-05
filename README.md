@@ -13,13 +13,13 @@ SameInput + SameModel + SameEngine = SameDecision
 Install the `dre` CLI:
 
 ```bash
-cargo install --locked --git https://github.com/heidrickla/DRE dre-lab
+cargo install --locked --git https://github.com/heidrickla/dre dre-lab
 ```
 
 Run an experiment from a clone of the repository, which holds the model packs and experiments:
 
 ```bash
-git clone https://github.com/heidrickla/DRE && cd DRE
+git clone https://github.com/heidrickla/dre && cd dre
 dre run experiments/diagnosis-002.yaml --why
 ```
 
