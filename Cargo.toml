@@ -83,3 +83,37 @@ overflow-checks = true
 
 [profile.dev]
 overflow-checks = true
+
+# Tests spend their time in the engine's core and in hashing, so those are
+# built optimised for tests. The other crates are not: compiling them that way
+# costs more than their tests gain. Overflow checks and debug assertions stay.
+[profile.test]
+debug = "line-tables-only"
+
+[profile.test.package."*"]
+opt-level = 3
+
+[profile.test.package.dre-core]
+opt-level = 1
+
+[profile.test.package.dre-state]
+opt-level = 1
+
+[profile.test.package.dre-evidence]
+opt-level = 1
+
+[profile.test.package.dre-proof]
+opt-level = 1
+
+[profile.test.package.dre-symbolic]
+opt-level = 1
+
+# What CI's determinism smoke test runs: release semantics (no debug
+# assertions, abort on panic) without the link-time optimisation that takes
+# most of a release build. The properties it checks are the source's, not the
+# optimiser's.
+[profile.smoke]
+inherits = "release"
+opt-level = 1
+lto = false
+codegen-units = 256

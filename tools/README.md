@@ -15,6 +15,10 @@ domain assumptions end up outside the engine's replay guarantees. Passing
 in a *generated model pack* is fine: the pack is hashed. Passing in a
 computed decision is not.
 
+## `determinism-smoke.sh`
+
+Compares the engine hash and the phase 1 workload hash between separate processes and construction orders. CI runs it on the `smoke` profile's binaries; a `cargo test` stays in one process and cannot.
+
 ## `restart-conformance.sh`
 
 The machine-restart attack from plan section 21 — the one item on that list
