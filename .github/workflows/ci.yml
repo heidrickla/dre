@@ -17,12 +17,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The toolchain comes from rust-toolchain.toml. Once that is pinned
-      # to an exact version, CI and local builds use the same compiler --
-      # which matters, because the compiler is part of the engine identity.
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
+      # The toolchain is the exact version rust-toolchain.toml pins, so CI
+      # and local builds use the same compiler -- which matters, because the
+      # compiler is part of the engine identity. Only that one is installed:
+      # an action that installs stable first downloads a second compiler that
+      # nothing here runs.
+      - name: Toolchain
+        run: |
+          rustup set profile minimal
+          rustup toolchain install
+          rustc --version
 
       - uses: Swatinem/rust-cache@v2
 
